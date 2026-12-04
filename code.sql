@@ -58,7 +58,10 @@ WHERE EXISTS (
     SELECT 1
     FROM public."Warhouse" AS w
     WHERE w.warheouse_number = sfw.warheouse_number
-      AND TRIM(w.warheouse_manger) = ''
+      AND (
+          w.warheouse_manger IS NULL
+          OR TRIM(w.warheouse_manger) = ''
+      )
 );
 
 

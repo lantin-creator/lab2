@@ -10,18 +10,18 @@ WHERE NOT EXISTS (
 ORDER BY w.warheouse_number;
 
 
--- 2. Выбрать все склады в Москве с вакантной должностью заведующего.
+-- 2. Выбрать все склады, находящиеся в Москве, с вакантной должностью заведующего складом.
 SELECT *
 FROM public."Warhouse"
 WHERE warheouse_addres ILIKE '%Москва%'
   AND TRIM(warheouse_manger) = '';
 
 
--- 3. Создать таблицу с результатами запроса 1,
-CREATE TABLE public.september_free_warehouses AS
+-- 3. Создать таблицу, содержащую данные 1 запроса с указанием адресов складов и их вместимости.
 SELECT w.warheouse_number,
        w.warheouse_addres,
        w.capacity
+INTO public.september_free_warehouses
 FROM public."Warhouse" AS w
 WHERE NOT EXISTS (
     SELECT 1
@@ -30,7 +30,8 @@ WHERE NOT EXISTS (
       AND EXTRACT(MONTH FROM p.shipment_date) = 9
 );
 
--- 4. Добавить в созданную таблицу склады, находящиеся не в Москве.
+
+-- 4. В созданную таблицу добавить склады, находящиеся не в Москве.
 INSERT INTO public.september_free_warehouses
     (warheouse_number, warheouse_addres, capacity)
 SELECT w.warheouse_number,
@@ -42,14 +43,16 @@ WHERE w.warheouse_addres NOT ILIKE '%Москва%'
       SELECT 1
       FROM public.september_free_warehouses AS sfw
       WHERE sfw.warheouse_number = w.warheouse_number
-);
+  );
 
--- 5. Для складов с чётными номерами увеличить вместимость в три раза.
+
+-- 5. Для всех складов с четными номерами, увеличить вместимость в три раза.
 UPDATE public.september_free_warehouses
 SET capacity = capacity * 3
 WHERE MOD(warheouse_number, 2) = 0;
 
--- 6. Удалить из созданной таблицы записи для складов без заведующего.
+
+-- 6. Удалить из созданной таблицы все записи для складов без заведующего.
 DELETE FROM public.september_free_warehouses AS sfw
 WHERE EXISTS (
     SELECT 1
@@ -58,7 +61,8 @@ WHERE EXISTS (
       AND TRIM(w.warheouse_manger) = ''
 );
 
--- 7. Посчитать суммарный вес товаров, отгруженных на каждый склад в 2008 году.
+
+-- 7. Посчитать суммарный вес товара, отгруженный на каждый из складов за 2008 год.
 SELECT w.warheouse_number,
        w.warheouse_addres,
        COALESCE(SUM(p.weight), 0) AS total_weight_2008
